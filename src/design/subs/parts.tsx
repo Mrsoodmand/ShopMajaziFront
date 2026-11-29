@@ -9,6 +9,7 @@ import { OrgPrice } from "@/components/OrgPrice";
 import { accountApi, accountForm, ApiError, TOP_UP_HREF, useAccount, useOrgPrice } from "@/lib/account";
 import { ACCEPT_MIME } from "@/lib/verify";
 import { useCart } from "@/lib/cart";
+import { FieldTip } from "./fieldTip";
 import type { ApiSubOrder } from "@/lib/subs";
 import { formatNum } from "@/i18n/translate";
 import { amountToman, fromPrice, monthly, perMonth, savePct, subs, subsFaq, type SubCat, type SubCurrency, type SubField, type SubPlan, type SubProduct } from "@/content/subs-en";
@@ -515,8 +516,10 @@ export function FieldsForm({ s }: { s: Subs }) {
         const cls = `${field} mt-2 ${err ? tx("!border-red-700 dark:!border-red-400") : ""}`;
         return (
           <div key={f.id}>
-            <label htmlFor={id} className="block text-base font-semibold text-slate-900 dark:text-white">{f.label}{f.optional && <span className="font-normal text-slate-600 dark:text-slate-400">{" "}{tx("(optional)")}</span>}</label>
-            {f.hint && <p id={`${id}-hint`} className="text-sm text-slate-600 dark:text-slate-400">{f.hint}</p>}
+            <div className="flex items-center gap-1">
+              <label htmlFor={id} className="block text-base font-semibold text-slate-900 dark:text-white">{f.label}{f.optional && <span className="font-normal text-slate-600 dark:text-slate-400">{" "}{tx("(optional)")}</span>}</label>
+              {f.hint && <FieldTip id={`${id}-hint`} label={f.label} text={f.hint} />}
+            </div>
             {err && <p id={`${id}-error`} className="mt-1 flex items-start gap-1.5 text-sm font-semibold text-red-700 dark:text-red-400"><X aria-hidden className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="sr-only">{tx("Error:")}{" "}</span>{err}</span></p>}
             {f.type === "file" ? (
               <FileField s={s} f={f} id={id} describedBy={describedBy} invalid={!!err} />
