@@ -278,5 +278,9 @@
   "page-account-home": {
     "offer": "B",
     "savedAt": "2026-11-26T12:00:00.000Z"
+  },
+  "subs-custom-amount": {
+    "offer": "A",
+    "savedAt": "2026-11-29T19:00:00.000Z"
   }
 }

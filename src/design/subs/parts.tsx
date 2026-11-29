@@ -11,7 +11,7 @@ import { ACCEPT_MIME } from "@/lib/verify";
 import { useCart } from "@/lib/cart";
 import type { ApiSubOrder } from "@/lib/subs";
 import { formatNum } from "@/i18n/translate";
-import { fromPrice, monthly, perMonth, savePct, subs, subsFaq, type SubCat, type SubField, type SubPlan, type SubProduct } from "@/content/subs-en";
+import { amountToman, fromPrice, monthly, perMonth, savePct, subs, subsFaq, type SubCat, type SubCurrency, type SubField, type SubPlan, type SubProduct } from "@/content/subs-en";
 import { CopyButton } from "../otp/parts";
 import { field, primary, ring, secondary } from "../googleVoice/clean";
 import { useT } from "@/i18n/client";
@@ -44,6 +44,24 @@ const selectDefaults = (p: SubProduct | null) => Object.fromEntries((p?.fields ?
 
 // The plan a product opens on: the admin's «محبوب‌ترین» one, else the first.
 const firstPlan = (p: SubProduct) => p.plans.find((x) => x.popular) ?? p.plans[0];
+
+// ---------- «مبلغ دلخواه» (a product sold by amount; gallery subs-custom-amount A) ----------
+
+// Quick picks under the amount field: the round amounts inside the currency's limits, else steps from its minimum.
+const ROUND = [5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000];
+export function quickAmounts(c: SubCurrency) {
+  const inside = ROUND.filter((n) => n >= c.min && n <= c.max);
+  if (inside.length >= 2) return inside.slice(0, 4);
+  return [...new Set([c.min, c.min * 2, c.min * 5, c.min * 10].filter((n) => n <= c.max))].slice(0, 4);
+}
+const startAmount = (c?: SubCurrency) => (c ? String(quickAmounts(c)[Math.min(1, quickAmounts(c).length - 1)] ?? c.min) : "");
+// Persian / Arabic digits and the Persian decimal sign from a phone keyboard → a number (null = empty or not a number).
+export function parseAmount(s: string): number | null {
+  const t = s.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[٫,]/g, ".").trim();
+  if (!t || !/^\d*\.?\d*$/.test(t)) return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
 
 // «محبوب‌ترین» on the plan the admin marked (admin › اکانت‌های خارجی › پلن‌ها). `on`: sits on a filled (chosen) row.
 export function PopularBadge({ on = false, className = "" }: { on?: boolean; className?: string }) {
@@ -81,10 +99,15 @@ export function useSubs(initial?: string) {
   const [order, setOrder] = useState<SubOrder | null>(null);
   const [notice, setNotice] = useState<SubsNotice | null>(null);
   const [changedTo, setChangedTo] = useState<number | null>(null);
+  // Sold by amount: the currency picked and the amount as typed.
+  const [currency, setCurrency] = useState<SubCurrency | null>(product?.amount?.currencies[0] ?? null);
+  const [amountText, setAmountText] = useState(() => startAmount(product?.amount?.currencies[0]));
 
   const select = (p: SubProduct | null) => {
     setProduct(p);
     setPlan(p ? firstPlan(p) : null);
+    setCurrency(p?.amount?.currencies[0] ?? null);
+    setAmountText(startAmount(p?.amount?.currencies[0]));
     setValues(selectDefaults(p));
     setPicks(addonDefaults(p));
     setFiles({});
@@ -115,16 +138,31 @@ export function useSubs(initial?: string) {
     else if (v && f.type === "text" && flavor.verify && v.length > 300) all[f.id] = tx("Use 300 characters or fewer");
     else if (v && live && !flavor.verify && f.type !== "select" && (v.length < 3 || v.length > 150)) all[f.id] = tx("Use 3 to 150 characters");
   }
+  // Sold by amount: the typed amount checked against the currency's limits, and the plan it stands for («شارژ ۲۵ دلار»),
+  // so the total, payment and order view read it like any plan.
+  const byAmount = !!product?.amount;
+  const amount = byAmount ? parseAmount(amountText) : null;
+  const limits = (c: SubCurrency) => ({ 0: tx.num(c.min), 1: tx.num(c.max), 2: c.name });
+  if (byAmount && currency) {
+    if (amount === null || amount <= 0) all.amount = tx("Enter the amount");
+    else if (amount < currency.min || amount > currency.max) all.amount = tx("The amount must be between {0} and {1} {2}", limits(currency));
+    else if (Math.abs(Math.round(amount * 100) - amount * 100) > 1e-6) all.amount = tx("Use at most two decimal places");
+  }
+  const amountPlan: SubPlan | null = byAmount && currency && amount !== null && !all.amount
+    ? { id: "amount", name: tx("{0} {1} top-up", { 0: tx.num(amount), 1: currency.name }), months: 0, price: amountToman(amount, currency) }
+    : null;
+  const chosen = byAmount ? amountPlan : plan;
   const errors = Object.fromEntries(Object.entries(all).filter(([k]) => submitted || touched[k]));
 
   // Opens payment, or focuses the first field with a problem.
   const proceed = () => {
     setSubmitted(true);
+    if (all.amount) { document.getElementById("sub-amount")?.focus(); return false; }
     const bad = product?.fields.find((f) => all[f.id]);
     if (bad) { document.getElementById(`sub-${bad.id}`)?.focus(); return false; }
     if (night === null) { const el = document.getElementById("night-call"); el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.focus({ preventScroll: true }); return false; }
     if (live?.error) { setNotice({ good: false, text: live.error }); return false; }
-    if (product && plan) setPayOpen(true);
+    if (product && chosen) setPayOpen(true);
     return true;
   };
   // One tap on a plan: picks product and plan together, then opens payment straight away when the product needs
@@ -144,7 +182,7 @@ export function useSubs(initial?: string) {
   };
   // Live: the backend priced the plan differently (the dollar rate moved since the page loaded).
   const reprice = (price: number) => {
-    if (!product || !plan) return;
+    if (!product || !plan || byAmount) return;
     const next = { ...plan, price, was: plan.was && plan.was > price ? plan.was : undefined };
     setProduct({ ...product, plans: product.plans.map((x) => (x.id === plan.id ? next : x)) });
     setPlan(next);
@@ -152,23 +190,26 @@ export function useSubs(initial?: string) {
   };
 
   // The plan's price plus the chosen add-ons: what every total on the page and the payment shows.
-  const extra = addonExtra(product, plan, picks);
-  const total = (plan?.price ?? 0) + extra;
+  const extra = addonExtra(product, chosen, picks);
+  const total = (chosen?.price ?? 0) + extra;
   const pick = (addon: string, option: string) => setPicks((x) => ({ ...x, [addon]: option }));
   const addonBody = product?.addons?.length ? { addons: picks } : {};
+  // What is bought: a plan, or an amount in a currency (AccountOrders::spec).
+  const itemBody = byAmount ? { amount: amount ?? 0, currency_id: currency?.id ?? 0 } : { plan_id: Number(plan?.id) };
 
   const cart = useCart();
   // Verification isn't in the cart (its files can't wait there): Buy now only.
-  const addToCart = live && cart && product && plan && !flavor.verify ? () => cart.add("subscription", {
-    ...nightCallBody(night), ...addonBody, product_id: product.id, plan_id: Number(plan.id),
+  const addToCart = live && cart && product && chosen && !flavor.verify ? () => cart.add("subscription", {
+    ...nightCallBody(night), ...addonBody, ...itemBody, product_id: product.id,
     fields: Object.fromEntries(product.fields.map((f) => [f.id, (values[f.id] ?? "").trim()])),
   }) : undefined;
 
   const buy = async (m: PayMethod) => {
+    const plan = chosen;
     if (!product || !plan) return;
     if (!live) { show(product, plan, values, m); return; }
     const body = {
-      ...nightCallBody(night), ...addonBody, product_id: product.id, plan_id: Number(plan.id), price: total,
+      ...nightCallBody(night), ...addonBody, ...itemBody, product_id: product.id, price: total,
       fields: Object.fromEntries(product.fields.map((f) => [f.id, (values[f.id] ?? "").trim()])),
     };
     // Verification: multipart, so the chosen files go along (fields[name] = text or file).
@@ -217,7 +258,8 @@ export function useSubs(initial?: string) {
         .then((r) => {
           setWallet(r.wallet);
           const p = list.find((x) => x.slug === r.order.product?.slug);
-          const pl = p?.plans.find((x) => x.id === String(r.order.plan.id));
+          // Bought by amount: the order's own label and price stand in for the plan.
+          const pl = p?.amount && r.order.plan.id === null ? { id: "amount", name: r.order.plan.name, months: 0, price: r.order.price } : p?.plans.find((x) => x.id === String(r.order.plan.id));
           if (p && pl) show(p, pl, {}, r.order.paid_with, r.order);
           else setNotice(received);
         })
@@ -243,7 +285,11 @@ export function useSubs(initial?: string) {
   }, [followId]);
 
   return {
-    product, select, plan, setPlan, values, set: (k: string, v: string) => setValues((x) => ({ ...x, [k]: v })),
+    product, select, plan: chosen, setPlan, values,
+    // Sold by amount (panel J's AmountPicker): the currency, the amount as typed and its problem, if any.
+    // A new currency starts on its own usual amount (limits differ: 5 dollars, 500 rubles).
+    currency, setCurrency: (c: SubCurrency) => { setCurrency(c); setAmountText(startAmount(c)); },
+    amountText, setAmountText: (v: string) => { setAmountText(v); setTouched((t) => ({ ...t, amount: true })); }, set: (k: string, v: string) => setValues((x) => ({ ...x, [k]: v })),
     files, setFile: (k: string, f: File | null) => { setFiles((x) => ({ ...x, [k]: f })); setTouched((t) => ({ ...t, [k]: true })); },
     touch: (k: string) => setTouched((t) => ({ ...t, [k]: true })), errors, proceed, quickBuy, night, setNight, nightMissing: submitted && night === null, inCart: !!addToCart,
     // Buying another opens the page's own product again (a product page has nothing to show without one).
@@ -335,6 +381,14 @@ export function SearchBox({ c, className = "", hero = false }: { c: ReturnType<t
   );
 }
 
+// Sold by amount: «مبلغ دلخواه · از ۵ دلار» (the first currency the admin allowed), where plans show «از … تومان».
+export function AmountFrom({ p, strong = "" }: { p: SubProduct; strong?: string }) {
+  const tx = useT();
+  const c = p.amount?.currencies[0];
+  if (!c) return null;
+  return <><b className={strong}>{tx("Any amount")}</b>{" · "}{tx("from {0} {1}", { 0: tx.num(c.min), 1: c.name })}</>;
+}
+
 // A product to pick (a button: picking shows its plans).
 // `more` adds a "Read more" link to the subscription's own page. A link can't sit inside a button, so then the card
 // is a box with a full-size select button layered under its content and the link on top of it.
@@ -347,10 +401,11 @@ export function ProductButton({ p, on, onPick, layout = "card", more = false }: 
   const fromLabel = usd(useOrgPrice()(from, org).price);
   const fromEl = <OrgPrice value={from} family={org} format={usd} />;
   const mo = monthly(p) ? tx("/mo") : "";
+  const priceLine = (strong: string) => (p.amount ? <AmountFrom p={p} strong={strong} /> : <>{tx("from")}{" "}<b className={strong}>{fromEl}</b>{mo}</>);
   if (layout === "row") return (
     <button onClick={onPick} aria-pressed={on} className={`flex w-full items-center gap-3 rounded-2xl border-2 bg-white px-3 py-3 text-start transition-colors dark:bg-[#0E1424] ${on ? "border-violet-700 dark:border-violet-400" : "border-transparent hover:border-slate-300 dark:hover:border-white/20"} ${ring}`}>
       <Tile p={p} size="sm" />
-      <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-900 dark:text-white">{p.name}</span><span className="text-sm text-slate-600 dark:text-slate-400">{tx("from")}{" "}{fromEl}{mo}</span></span>
+      <span className="min-w-0 flex-1"><span className="block truncate font-semibold text-slate-900 dark:text-white">{p.name}</span><span className="text-sm text-slate-600 dark:text-slate-400">{priceLine("font-semibold")}</span></span>
       <ChevronRight aria-hidden className="h-4 w-4 text-slate-400 rtl:rotate-180" />
     </button>
   );
@@ -364,7 +419,7 @@ export function ProductButton({ p, on, onPick, layout = "card", more = false }: 
     return (
       <div style={wash} className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border-2 bg-white p-5 transition-[translate,box-shadow,border-color] duration-700 ${ease} hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(15,23,42,.28)] has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-violet-600 has-[button:focus-visible]:ring-offset-2 dark:bg-[#0E1424] dark:hover:shadow-[0_18px_40px_-18px_rgba(0,0,0,.8)] dark:has-[button:focus-visible]:ring-violet-400 dark:has-[button:focus-visible]:ring-offset-[#070B14] ${on ? "border-violet-700 dark:border-violet-400" : "border-slate-200 hover:border-slate-300 dark:border-white/10 dark:hover:border-white/25"}`}>
         <span aria-hidden style={{ backgroundColor: hex }} className={`pointer-events-none absolute -end-10 -top-10 h-32 w-32 rounded-full opacity-15 blur-2xl transition-[scale,opacity] duration-1000 ${ease} group-hover:scale-150 group-hover:opacity-30`} />
-        <button onClick={onPick} aria-pressed={on} className="absolute inset-0 z-[1] rounded-3xl outline-none"><span className="sr-only">{monthly(p) ? tx("Choose {0}, from {1} a month", { 0: p.name, 1: fromLabel }) : tx("Choose {0}, from {1}", { 0: p.name, 1: fromLabel })}</span></button>
+        <button onClick={onPick} aria-pressed={on} className="absolute inset-0 z-[1] rounded-3xl outline-none"><span className="sr-only">{p.amount ? tx("Choose {0}, any amount", { 0: p.name }) : monthly(p) ? tx("Choose {0}, from {1} a month", { 0: p.name, 1: fromLabel }) : tx("Choose {0}, from {1}", { 0: p.name, 1: fromLabel })}</span></button>
         <span aria-hidden className="pointer-events-none relative flex items-start justify-between gap-3">
           <span className={`block transition-[translate,scale] duration-700 ${ease} group-hover:-translate-y-0.5 group-hover:scale-[1.06]`}><Tile p={p} /></span>
           {on
@@ -375,7 +430,7 @@ export function ProductButton({ p, on, onPick, layout = "card", more = false }: 
         <span className="pointer-events-none relative mt-1 block text-sm text-slate-700 dark:text-slate-300">{p.tagline}</span>
         <span className="pointer-events-none relative mb-5 mt-4 flex"><ActivationBadge p={p} /></span>
         <span className="relative mt-auto flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-slate-900/10 pt-4 text-sm dark:border-white/10">
-          <span className="pointer-events-none whitespace-nowrap text-slate-700 dark:text-slate-300">{tx("from")}{" "}<b className="font-display text-base tabular-nums text-slate-900 dark:text-white">{fromEl}</b>{mo}</span>
+          <span className="pointer-events-none whitespace-nowrap text-slate-700 dark:text-slate-300">{priceLine("font-display text-base tabular-nums text-slate-900 dark:text-white")}</span>
           <Link href={`${base}/${p.slug}`} className={`relative z-[2] inline-flex items-center gap-1 whitespace-nowrap rounded-lg font-semibold text-violet-800 underline-offset-4 hover:underline dark:text-violet-300 ${ring}`}>
             {tx("Read more")}<span className="sr-only">{" "}{tx("about")}{" "}{p.name}</span><ChevronRight aria-hidden className={`h-4 w-4 transition-[translate] duration-700 ${ease} group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1`} />
           </Link>
@@ -388,7 +443,7 @@ export function ProductButton({ p, on, onPick, layout = "card", more = false }: 
       <span className="flex items-start justify-between gap-3"><Tile p={p} />{p.popular && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">{tx("Popular")}</span>}</span>
       <span className="mt-4 block font-display text-lg font-semibold text-slate-900 dark:text-white">{p.name}</span>
       <span className="mt-1 block flex-1 text-[15px] text-slate-600 dark:text-slate-400">{p.tagline}</span>
-      <span className="mt-4 flex flex-wrap items-center justify-between gap-2"><ActivationBadge p={p} /><span className="text-sm text-slate-700 dark:text-slate-300">{tx("from")}{" "}<b className="text-base text-slate-900 dark:text-white">{fromEl}</b>{mo}</span></span>
+      <span className="mt-4 flex flex-wrap items-center justify-between gap-2"><ActivationBadge p={p} /><span className="text-sm text-slate-700 dark:text-slate-300">{priceLine("text-base text-slate-900 dark:text-white")}</span></span>
     </button>
   );
 }

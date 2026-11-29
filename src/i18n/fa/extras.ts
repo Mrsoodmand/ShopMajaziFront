@@ -142,6 +142,12 @@ export const extras: Record<string, string> = {
   "Premium removes ads in public channels, doubles upload size to 4 GB, lifts download speed limits, turns voice messages into text and doubles most limits, from folders to pinned chats. You also get an emoji status, premium stickers and a star next to your name.": "پرمیوم تبلیغات کانال‌های عمومی را حذف می‌کند، حجم آپلود را تا ۴ گیگابایت دوبرابر می‌کند، محدودیت سرعت دانلود را برمی‌دارد، پیام صوتی را به متن تبدیل می‌کند و بیشتر محدودیت‌ها را، از پوشه‌ها تا چت‌های سنجاق‌شده، دوبرابر می‌کند. استاتوس ایموجی، استیکرهای پریمیوم و یک ستاره کنار نامتان هم می‌گیرید.",
   "We send Premium as a Telegram gift to the username you enter, so it lands on the account you already use, with all your chats. We never ask for a password or a login code, and you can send it to a friend the same way.": "پرمیوم را به‌صورت هدیه تلگرام به یوزرنیمی که وارد می‌کنید می‌فرستیم؛ پس روی همان اکانتی که دارید، با همه چت‌هایتان، فعال می‌شود. هیچ‌وقت رمز عبور یا کد ورود نمی‌خواهیم و به همین روش می‌توانید برای دوستتان هم بفرستید.",
   "Which plan to choose": "کدام پلن را انتخاب کنیم",
+  // A product sold by amount («مبلغ دلخواه», subsExtras).
+  "How much you can top up": "چه مبلغی می‌توانید شارژ کنید",
+  "{0}: from {1} to {2}": "{0}: از {1} تا {2}",
+  "The Toman price follows the day's rate, and you see it before you pay.": "قیمت تومانی با نرخ روز حساب می‌شود و پیش از پرداخت آن را می‌بینید.",
+  "Choose the amount": "مبلغ را انتخاب کنید",
+  "Pick a currency in the buy box and type how much to top up.": "در کادر خرید، ارز را انتخاب کنید و مبلغ شارژ را بنویسید.",
   "Three months is the easiest way to try it. Twelve months costs the least per month. If you already have Premium, the new months are added after your current period ends.": "سه ماهه ساده‌ترین راه برای امتحان کردن است. دوازده ماهه ماهانه از همه ارزان‌تر درمی‌آید. اگر از قبل پرمیوم دارید، ماه‌های جدید بعد از تمام شدن دوره فعلی‌تان اضافه می‌شوند.",
   "Sina M.": "سینا م.",
   "Thanks Sina, enjoy!": "ممنون سینا، لذت ببرید!",

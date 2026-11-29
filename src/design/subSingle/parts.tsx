@@ -7,7 +7,7 @@ import { OrgPrice } from "@/components/OrgPrice";
 import { fromPrice, monthly, perMonth, savePct, type SubProduct } from "@/content/subs-en";
 import { ring } from "../googleVoice/clean";
 import { panels } from "../subs/panels";
-import { ActivationBadge, PopularBadge, Tile, type Subs } from "../subs/parts";
+import { ActivationBadge, AmountFrom, PopularBadge, Tile, type Subs } from "../subs/parts";
 import { useFlavor, useSubsList } from "../subs/live";
 import { useT } from "@/i18n/client";
 import { HOW_STYLE, howStyles } from "./howDelivered";
@@ -137,7 +137,7 @@ export function Related({ p }: { p: SubProduct }) {
             <Link href={`${flavor.base}/${x.slug}`} style={wash} className={`group relative flex h-full items-center gap-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 transition-[translate,box-shadow,border-color] duration-700 ${ease} hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_18px_40px_-18px_rgba(15,23,42,.28)] dark:border-white/15 dark:bg-[#0E1424] dark:hover:border-white/25 dark:hover:shadow-[0_18px_40px_-18px_rgba(0,0,0,.8)] ${ring}`}>
               <span aria-hidden style={{ backgroundColor: hex }} className={`pointer-events-none absolute -end-8 -top-8 h-24 w-24 rounded-full opacity-15 blur-2xl transition-[scale,opacity] duration-1000 ${ease} group-hover:scale-150 group-hover:opacity-30`} />
               <span className={`relative block shrink-0 transition-[translate,scale] duration-700 ${ease} group-hover:-translate-y-0.5 group-hover:scale-[1.06]`}><Tile p={x} size="sm" /></span>
-              <span className="relative min-w-0"><span className="block truncate font-semibold text-slate-900 dark:text-white">{x.name}</span><span className="text-sm text-slate-600 dark:text-slate-400">{tx("from")}{" "}<OrgPrice value={fromPrice(x)} family={flavor.org(x.slug)} format={usd} />{monthly(x) ? tx("/mo") : ""}</span></span>
+              <span className="relative min-w-0"><span className="block truncate font-semibold text-slate-900 dark:text-white">{x.name}</span><span className="text-sm text-slate-600 dark:text-slate-400">{x.amount ? <AmountFrom p={x} strong="font-semibold" /> : <>{tx("from")}{" "}<OrgPrice value={fromPrice(x)} family={flavor.org(x.slug)} format={usd} />{monthly(x) ? tx("/mo") : ""}</>}</span></span>
             </Link>
           </li>
           );
@@ -170,6 +170,12 @@ export function FromLine({ p, usd }: { p: SubProduct; usd: (n: number) => string
   const tx = useT();
   // A business account reads its own company price here (a sentence, so no crossed-out figure).
   const price = usd(useOrgPrice()(fromPrice(p), useFlavor().org(p.slug)).price);
+  // Sold by amount: the smallest top-up in the first currency instead of a Toman price.
+  const c = p.amount?.currencies[0];
+  if (c) {
+    const any = tx("Top up any amount, from {0} {1}.", { 0: tx.num(c.min), 1: c.name });
+    return <>{p.tagline ? <>{p.tagline}{". "}</> : null}{any}</>;
+  }
   if (!p.tagline) return <>{monthly(p) ? tx("From {0} a month.", { 0: price }) : tx("From {0}.", { 0: price })}</>;
   return <>{p.tagline}{tx(". From")}{" "}{price}{monthly(p) ? <>{" "}{tx("a month.")}</> : "."}</>;
 }

@@ -354,4 +354,16 @@ export const subs: Record<string, string> = {
   "{0} details": "جزئیات {0}",
   // Card under the buy panel with the admin's order notes (subs/notesPlacement.tsx).
   "Good to know before you buy": "پیش از خرید بدانید",
+  // «مبلغ دلخواه»: a product sold by amount (subs/amountPicker.tsx, parts.tsx AmountFrom, subSingle FromLine).
+  "Currency": "ارز",
+  "Top-up amount": "مبلغ شارژ",
+  "From {0} to {1} {2}": "از {0} تا {1} {2}",
+  "Enter the amount": "مبلغ را وارد کنید",
+  "The amount must be between {0} and {1} {2}": "مبلغ باید بین {0} تا {1} {2} باشد",
+  "Use at most two decimal places": "حداکثر دو رقم اعشار بنویسید",
+  "{0} {1} top-up": "شارژ {0} {1}",
+  "Any amount": "مبلغ دلخواه",
+  "from {0} {1}": "از {0} {1}",
+  "Choose {0}, any amount": "انتخاب {0}، با مبلغ دلخواه",
+  "Top up any amount, from {0} {1}.": "شارژ با هر مبلغی که بخواهید، از {0} {1}.",
 };

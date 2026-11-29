@@ -35,6 +35,9 @@ export type SubField = {
 // Live products (lib/subs.ts) also carry the backend `id` and the admin's `image` (a square logo); their prices are toman.
 export type SubAddon = { id: string; question: string; options: { id: string; label: string; prices: Record<string, number> }[] };
 
+// «مبلغ دلخواه»: a currency the buyer may type an amount in; `rate` is Toman per unit (backend AccountOrders::amount).
+export type SubCurrency = { id: number; code: string; name: string; sign: string; rate: number; min: number; max: number };
+
 export type SubProduct = {
   slug: string; name: string; cat: SubCat; letter: string; color: string; tagline: string;
   activation: "own" | "login" | "ready"; delivery: string; plans: SubPlan[]; fields: SubField[]; notes: string[]; popular?: boolean;
@@ -45,6 +48,8 @@ export type SubProduct = {
   guide?: { title: string; paragraphs: string[] }[];
   // Live: the admin's «نکات کنار سفارش» as rows, shown in a card under the buy panel (subs/notesPlacement.tsx).
   specs?: { label: string; value: string }[];
+  // Live: sold by amount instead of plans (admin › اکانت‌ها › «فروش با پلن» off). `plans` is then empty.
+  amount?: { currencies: SubCurrency[] };
 };
 
 const yourEmail = (app: string): SubField => ({ id: "email", label: `Email of your ${app} account`, hint: `We activate the plan on this ${app} account.`, type: "email" });
@@ -91,7 +96,9 @@ export const subs: SubProduct[] = [
 export const subBySlug = (slug: string) => subs.find((s) => s.slug === slug);
 // Lowest price per month (plans with a known length), or the lowest price when none has one (see monthly()).
 export const monthly = (p: SubProduct) => p.plans.some((x) => x.months > 0);
-export const fromPrice = (p: SubProduct) => (monthly(p) ? Math.min(...p.plans.filter((x) => x.months > 0).map((x) => x.price / x.months)) : Math.min(...p.plans.map((x) => x.price)));
+// Toman for an amount of one currency, rounded like the backend (AccountOrders::round: whole Toman, down to 00 or 50).
+export const amountToman = (amount: number, c: SubCurrency) => { const n = Math.round(amount * c.rate); return n >= 100 ? Math.floor(n / 50) * 50 : n; };
+export const fromPrice = (p: SubProduct) => (p.amount && !p.plans.length ? Math.min(...p.amount.currencies.map((c) => amountToman(c.min, c))) : monthly(p) ? Math.min(...p.plans.filter((x) => x.months > 0).map((x) => x.price / x.months)) : Math.min(...p.plans.map((x) => x.price)));
 export const perMonth = (pl: SubPlan) => (pl.months > 0 ? pl.price / pl.months : pl.price);
 export const cheapestPlan = (p: SubProduct) => p.plans.reduce((a, b) => (b.price < a.price ? b : a));
 export const savePct = (pl: SubPlan) => (pl.was ? Math.round((1 - pl.price / pl.was) * 100) : 0);

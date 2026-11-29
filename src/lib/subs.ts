@@ -20,6 +20,8 @@ export type ApiSub = {
   delivery_en: string | null;
   popular: boolean;
   plans: ApiSubPlan[];
+  // Sold by amount (no plans): the currencies the buyer may pick, `rate` in Toman per unit.
+  amount?: { currencies: { id: number; code: string; name: string; name_en: string; sign: string; rate: number; min: number; max: number }[] } | null;
   fields: ApiSubField[];
   addons?: { id: string; question: string; question_en: string; options: { id: string; label: string; label_en: string; prices: Record<string, number> }[] }[];
   notes: { label: string; value: string }[];
@@ -103,6 +105,9 @@ export function toSubProduct(a: ApiSub, locale: "en" | "fa"): SubProduct {
     notes,
     specs,
     popular: a.popular,
+    amount: a.amount?.currencies.length
+      ? { currencies: a.amount.currencies.map((c) => ({ id: c.id, code: c.code, name: locale === "fa" ? c.name : c.name_en, sign: c.sign, rate: c.rate, min: c.min, max: c.max })) }
+      : undefined,
   };
 }
 

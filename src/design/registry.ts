@@ -149,6 +149,7 @@ import AppleJ from "./appleId/AppleJ";
 import { PlanSelectA, PlanSelectB, PlanSelectC, PlanSelectD, PlanSelectE, PlanSelectF } from "./subs/planSelect";
 import { PopularBadgeBand, PopularBadgeFolder, PopularBadgeNow, PopularBadgeTab, PopularBadgeTabEnd } from "./subs/popularBadge";
 import { NotesCard, NotesChecklist, NotesChips, NotesFold, NotesRows } from "./subs/notesPlacement";
+import { AmountBudget, AmountInline, AmountSegmented, AmountTiles } from "./subs/customAmount";
 import { AccountRequestsList, RequestAsk, RequestBand, RequestSearchFirst, RequestCardGrow, RequestCardSide, RequestTile, RequestUnfold } from "./subs/requestOffers";
 import { DeliveredA, DeliveredB, DeliveredC, DeliveredD, DeliveredE } from "./subSingle/howDelivered";
 import { CatalogA, CatalogB, CatalogC, CatalogD, CatalogE } from "./hero/catalogWindows";
@@ -925,6 +926,17 @@ export const sections: Section[] = [
       { id: "E", name: "One question first", summary: "A card asking «دنبال چه اکانتی هستید؟» with one input; after «بعدی» the rest of the form follows, with the name as an editable chip.", Component: RequestAsk },
       { id: "F", name: "Account card → side panel", summary: "The last card of the grid looks like an account card (green wash, glow, a + tile, «به سفارش», «قیمت: پس از بررسی»); picking it opens the form in the side panel the way a product shows its plans. A search with no result shows only this card, already picked, with «درخواست qq».", Component: RequestCardSide },
       { id: "G", name: "Account card that grows", summary: "The same account card; picking it widens it across the whole row and the form opens inside it. A search with no result shows it already open with the name filled in.", Component: RequestCardGrow },
+    ],
+  },
+  {
+    id: "subs-custom-amount",
+    title: "Subscriptions · Any amount (مبلغ دلخواه) for products without plans",
+    kind: "part",
+    offers: [
+      { id: "A", name: "Currency segments + quick amounts", summary: "Currency as three segments (دلار، یورو، تتر), then the amount with its limits and quick picks (10, 25, 50, 100); the toman total updates as you type.", Component: AmountSegmented },
+      { id: "B", name: "One field, currency inside", summary: "A single amount field with the currency picker inside it and «هر ۱ دلار = … تومان» under it. Takes the least room.", Component: AmountInline },
+      { id: "C", name: "Currency rows with rate + slider", summary: "Currencies as rows like the plans, each showing its rate; the amount as a field plus a slider between the minimum and maximum.", Component: AmountTiles },
+      { id: "D", name: "Type either side", summary: "Segments, then the amount in the currency or, with «به تومان بنویسم», the toman you want to spend; the other side is worked out for you.", Component: AmountBudget },
     ],
   },
   {

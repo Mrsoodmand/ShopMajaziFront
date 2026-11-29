@@ -17,7 +17,7 @@ import { MoneyProvider } from "@/lib/money";
 import { isNotFound, storefront } from "@/lib/backend";
 import { toSubProduct, toSubProducts, type ApiSub, type ApiSubDetail } from "@/lib/subs";
 import { articleBlocks, articleSections, repeats } from "@/lib/article";
-import type { SubProduct } from "@/content/subs-en";
+import { amountToman, fromPrice, type SubProduct } from "@/content/subs-en";
 import { PageHeadingProvider } from "@/components/seo/PageHeading";
 import { pageSeo, seoMetadata, withShare } from "@/lib/seo";
 
@@ -78,11 +78,11 @@ export async function accountsMetadata(slug?: string): Promise<Metadata> {
   if (!raw) return { title: `${t("We couldn't find that page")} — ${t("ShopMajazi")}`, robots: { index: false } };
   const locale = await localeOf();
   const p = toSubProduct(raw, locale);
-  const from = Math.min(...p.plans.map((pl) => pl.price));
+  const from = fromPrice(p);
   const how = t(p.activation === "ready" ? "Delivered as a ready account" : "Activated on your own account");
   const own = {
     title: t("Buy {0} from {1} — ShopMajazi", { 0: p.name, 1: toman(from, locale) }),
-    description: [p.tagline, `${how}${p.delivery ? (locale === "fa" ? "، " : ", ") + (locale === "fa" ? p.delivery : p.delivery.toLowerCase()) : ""}`, p.plans.map((pl) => pl.name).join(locale === "fa" ? "، " : ", ")]
+    description: [p.tagline, `${how}${p.delivery ? (locale === "fa" ? "، " : ", ") + (locale === "fa" ? p.delivery : p.delivery.toLowerCase()) : ""}`, (p.amount ? p.amount.currencies.map((c) => c.name) : p.plans.map((pl) => pl.name)).join(locale === "fa" ? "، " : ", ")]
       .filter(Boolean).join(". ") + ".",
   };
   // The admin's SEO text is Persian: the Persian site uses it, the English one writes its own.
@@ -119,9 +119,11 @@ export async function AccountsPage({ slug }: { slug?: string }) {
   }
 
   // Product data for search results (price range per subscription; toman ×10 = rial).
-  const ld = p && {
+  // Sold by amount: from the smallest to the largest top-up the admin allows.
+  const prices = p ? (p.amount ? p.amount.currencies.flatMap((c) => [amountToman(c.min, c), amountToman(c.max, c)]) : p.plans.map((x) => x.price)) : [];
+  const ld = p && prices.length > 0 && {
     "@context": "https://schema.org", "@type": "Product", name: p.name, description: p.tagline || undefined, image: p.image,
-    offers: { "@type": "AggregateOffer", priceCurrency: "IRR", lowPrice: Math.min(...p.plans.map((x) => x.price)) * 10, highPrice: Math.max(...p.plans.map((x) => x.price)) * 10, offerCount: p.plans.length },
+    offers: { "@type": "AggregateOffer", priceCurrency: "IRR", lowPrice: Math.min(...prices) * 10, highPrice: Math.max(...prices) * 10, offerCount: p.amount ? p.amount.currencies.length : p.plans.length },
   };
 
   // How to use, content, comments, FAQ and blog follow the design; each product page has its own (see extrasFor).

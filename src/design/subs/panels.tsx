@@ -10,6 +10,7 @@ import { ActivationBadge, BuyButton, FieldsForm, Notes, PopularBadge, PopularBan
 import { useT } from "@/i18n/client";
 import { PLAN_TONE, planTones } from "./planSelect";
 import { useFlavor } from "./live";
+import { AmountPicker } from "./amountPicker";
 
 // Five versions of the product panel on the Subscriptions page (the box with plans, the account field and Buy).
 // All keep real radio buttons for plans, labelled fields with errors, and work for 1 to 4 plans, select fields
@@ -412,7 +413,7 @@ function PanelSplit({ s, focusable }: PanelProps) {
   return (
     <div className="space-y-4">
       <MiniHead s={s} focusable={focusable} />
-      <fieldset>
+      {s.product!.amount ? <AmountPicker s={s} /> : <fieldset>
         <legend className="text-sm font-semibold text-slate-900 dark:text-white">{t("Plan")}</legend>
         <div className="mt-2 space-y-1.5">
           {plans.map((pl) => {
@@ -428,7 +429,7 @@ function PanelSplit({ s, focusable }: PanelProps) {
             );
           })}
         </div>
-      </fieldset>
+      </fieldset>}
       <MiniFields s={s} />
       <Receipt s={s} />
       <BuyButton s={s} className="!py-3" />
@@ -441,8 +442,14 @@ function PanelOriginal({ s, focusable }: PanelProps) {
   return <ProductPanel s={s} cols={1} focusable={focusable} />;
 }
 
-export const panels: Record<string, ComponentType<PanelProps>> = {
+// A product sold by amount («مبلغ دلخواه») has no plans to lay out: every version shows it as panel J does.
+const orAmount = (Panel: ComponentType<PanelProps>) => {
+  const Wrapped = (props: PanelProps) => (props.s.product?.amount ? <PanelSplit {...props} /> : <Panel {...props} />);
+  return Wrapped;
+};
+
+export const panels: Record<string, ComponentType<PanelProps>> = Object.fromEntries(Object.entries({
   original: PanelOriginal, A: PanelCompact, B: PanelList, C: PanelSteps, D: PanelPrice, E: PanelDetails,
   F: PanelRows, G: PanelSegmented, H: PanelSelect, I: PanelTiles, J: PanelSplit,
-};
+}).map(([k, P]) => [k, k === "J" ? P : orAmount(P)]));
 

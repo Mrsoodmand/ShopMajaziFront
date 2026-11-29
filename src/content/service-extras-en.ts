@@ -373,15 +373,31 @@ function subsExtras(slug: string, t: T, live?: LiveSubsExtras): ServiceExtras | 
   // English: "Email of your Spotify account" → "the email of your Spotify account"; Persian uses the field label as is.
   const need = t.locale === "fa" ? (field ? field.label : t("your account email"))
     : field ? (/^your /i.test(field.label) ? `y${field.label.slice(1)}` : `the ${field.label.charAt(0).toLowerCase()}${field.label.slice(1)}`) : "your account email";
-  const cheapest = p.plans.reduce((a, b) => (b.price < a.price ? b : a));
   const timed = p.plans.filter((pl) => pl.months > 0);
   const longest = timed.length ? timed.reduce((a, b) => (b.months > a.months ? b : a)) : null;
   const sentence = (...parts: string[]) => parts.filter(Boolean).join(t.locale === "fa" ? "، " : ". ") + ".";
+  // Sold by amount («مبلغ دلخواه»): no plans; the currencies and their limits take the plan section's place.
+  const byAmount = p.amount?.currencies.length ? p.amount.currencies : null;
+  const planSection = byAmount
+    ? { id: "plans", title: t("How much you can top up"), paragraphs: [
+        byAmount.map((c) => t("{0}: from {1} to {2}", { 0: c.name, 1: t.num(c.min), 2: t.num(c.max) })).join(t.locale === "fa" ? "؛ " : "; ") + ".",
+        t("The Toman price follows the day's rate, and you see it before you pay."),
+      ] }
+    : (() => {
+        const cheapest = p.plans.reduce((a, b) => (b.price < a.price ? b : a));
+        return { id: "plans", title: t("Which plan to choose"), paragraphs: [p.plans.length > 1
+          ? t("The {0} plan costs {1}.", { 0: cheapest.name, 1: money(cheapest.price) })
+            + (longest && longest.months > 1 ? " " + t("{0} works out cheapest per month at {1}.", { 0: longest.name, 1: money(longest.price / longest.months) }) : "")
+            + (longest?.was ? " " + t("That saves {0}%.", { 0: Math.round((1 - longest.price / longest.was) * 100) }) : "")
+          : t("{0} comes as {1} for {2}.", { 0: p.name, 1: cheapest.name, 2: money(cheapest.price) })] };
+      })();
   const when = p.delivery ? (t.locale === "fa" ? p.delivery : p.delivery.toLowerCase()) : t("once our team has activated it");
   const content = {
     name: p.name,
     howTo: [
-      { title: t("Choose a {0} plan", { 0: p.name }), text: t("See the plans in the buy box and pick one.") },
+      byAmount
+        ? { title: t("Choose the amount"), text: t("Pick a currency in the buy box and type how much to top up.") }
+        : { title: t("Choose a {0} plan", { 0: p.name }), text: t("See the plans in the buy box and pick one.") },
       how === "ready"
         ? { title: t("No details needed"), text: t("We deliver a ready {0} account.", { 0: p.name }) }
         : how === "login"
@@ -401,11 +417,7 @@ function subsExtras(slug: string, t: T, live?: LiveSubsExtras): ServiceExtras | 
         how === "own" ? t("You keep using your own {0} account; we only need {1}. You never share a password, and everything already on the account stays as it is.", { 0: p.name, 1: need })
         : how === "login" ? t("You keep using your own {0} account. To activate the plan we need to sign in to it once, so the order asks for its email and password. We use them only for that; change your password as soon as the plan is active.", { 0: p.name })
         : t("You receive a working {0} login on your order page. There's nothing to set up on your side; sign in and start using it.", { 0: p.name })] },
-      { id: "plans", title: t("Which plan to choose"), paragraphs: [p.plans.length > 1
-        ? t("The {0} plan costs {1}.", { 0: cheapest.name, 1: money(cheapest.price) })
-          + (longest && longest.months > 1 ? " " + t("{0} works out cheapest per month at {1}.", { 0: longest.name, 1: money(longest.price / longest.months) }) : "")
-          + (longest?.was ? " " + t("That saves {0}%.", { 0: Math.round((1 - longest.price / longest.was) * 100) }) : "")
-        : t("{0} comes as {1} for {2}.", { 0: p.name, 1: cheapest.name, 2: money(cheapest.price) })] },
+      planSection,
     ],
     faq: [
       { q: t("How long does {0} take?", { 0: p.name }), a: `${p.delivery || t("It depends on the queue; we start as soon as you pay")}. ${t(how === "ready" ? "The login appears on your order page." : "You'll see the plan on your account once it's active.")}` },
