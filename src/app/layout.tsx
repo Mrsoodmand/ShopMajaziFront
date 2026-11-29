@@ -24,13 +24,15 @@ import { SHARE_LOGO, siteTexts } from "@/lib/seo";
 import Script from "next/script";
 
 // Analytics carried over from the old Blade header (site-v2/layout/header.blade.php). Production builds only,
-// so local development doesn't show up in the reports. Started once the page has fully loaded (lazyOnload): on
-// Iranian connections Google and Microsoft can answer slowly, and they shouldn't compete with the page's own files.
+// so local development doesn't show up in the reports. Started on the visitor's first scroll, tap or key, or 3.5s
+// after the page has loaded, whichever comes first. Started at onload (lazyOnload) GTM's tags ran while a blog post
+// was still painting: Lighthouse on a phone measured first paint at 8.3s with them and 2.0s without.
 const GTM_ID = "GTM-M9NKWXDK";
 const CLARITY_ID = "lbb2ig9kcg";
 const ANALYTICS = process.env.NODE_ENV === "production";
 const gtmScript = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');`;
 const clarityScript = `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${CLARITY_ID}");`;
+const analyticsScript = `(function(){var done=false,ev=["scroll","pointerdown","keydown","touchstart"];function go(){if(done)return;done=true;ev.forEach(function(e){removeEventListener(e,go,{passive:true})});${gtmScript}${clarityScript}}ev.forEach(function(e){addEventListener(e,go,{passive:true,once:true})});function later(){setTimeout(go,3500)}if(document.readyState==="complete")later();else addEventListener("load",later,{once:true})})();`;
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 // Display, serif and code fonts appear in a few places only, so they aren't preloaded: a page that uses one still
@@ -89,8 +91,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <noscript>
               <iframe src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`} height="0" width="0" style={{ display: "none", visibility: "hidden" }} />
             </noscript>
-            <Script id="gtm" strategy="lazyOnload">{gtmScript}</Script>
-            <Script id="clarity" strategy="lazyOnload">{clarityScript}</Script>
+            <Script id="analytics" strategy="afterInteractive">{analyticsScript}</Script>
           </>
         )}
         <LocaleProvider locale={locale} prices={prices}>

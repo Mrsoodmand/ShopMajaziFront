@@ -45,11 +45,14 @@ async function safe<T>(what: string, load: () => Promise<T>): Promise<T | null> 
   }
 }
 
+// /sitemap.xml lists the blog's posts too (after /blog), so one sitemap has every page; /blog/sitemap.xml stays for
+// search consoles that have it.
 export async function pagesSitemap(): Promise<MetadataRoute.Sitemap> {
-  const [subs, services, verify] = await Promise.all([
+  const [subs, services, verify, posts] = await Promise.all([
     safe("accounts", () => storefront<{ accounts: ApiSub[] }>("accounts", 600)),
     safe("virtual-services", () => storefront<ApiVirtualServices>("virtual-services", 600)),
     safe("verifications", () => storefront<{ products: ApiVerify[] }>("verifications", 600)),
+    safe("blog", () => postsSitemap()),
   ]);
 
   return [
@@ -70,9 +73,18 @@ export async function pagesSitemap(): Promise<MetadataRoute.Sitemap> {
     ]),
     ...Object.values(tgPaths).map((p) => page(p, 0.8)),
     ...(HAS_BLOG ? [page("/blog", 0.7)] : []),
+    ...(posts ?? []),
     ...info.map((p) => page(p, 0.5)),
     ...legacy.map((p) => ({ url: url(p), priority: 0.5 })),
   ];
+}
+
+// When a post last changed: its last save in admin, or its publish date when that's later (a post saved ahead of
+// the date it goes out). The post page's dateModified is the same last save.
+function lastChanged(p: ApiBlogPost): string | null {
+  const published = p.published_at ?? p.created_at;
+  if (!p.updated_at || !published) return p.updated_at ?? published;
+  return Date.parse(p.updated_at) > Date.parse(published) ? p.updated_at : published;
 }
 
 // Published posts, both kinds, at their one address /blog/{slug} (tech news included: /tech-news/{slug} redirects
@@ -82,11 +94,10 @@ export async function postsSitemap(type?: ApiBlogPost["type"]): Promise<Metadata
   const { posts } = await storefront<{ posts: ApiBlogPost[] }>("blog", 600);
   return posts
     .filter((p) => !type || p.type === type)
-    .map((p) => ({
-      url: url(`/blog/${encodeURIComponent(p.slug)}`),
-      ...((p.published_at ?? p.created_at) && { lastModified: (p.published_at ?? p.created_at)! }),
-      priority: 0.6,
-    }));
+    .map((p) => {
+      const changed = lastChanged(p);
+      return { url: url(`/blog/${encodeURIComponent(p.slug)}`), ...(changed && { lastModified: changed }), priority: 0.6 };
+    });
 }
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

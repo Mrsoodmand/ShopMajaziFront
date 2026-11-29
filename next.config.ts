@@ -18,8 +18,8 @@ type Redirect = { source: string; destination: string; permanent: boolean };
 function editionRedirects(): Redirect[] {
   if (EDITION === "fa") {
     // English left shopmajazi.com: old "/en/..." links go to the same page on the English site once it has an
-    // address, until then (temporarily, so browsers don't keep it) to the Persian page. The English-only landing
-    // pages move there too.
+    // address, until then to the Persian page. Permanent either way, so search engines drop the /en addresses
+    // instead of keeping them as "crawled, not indexed". The English-only landing pages move there too.
     return ENGLISH_SITE_URL
       ? [
           { source: "/en", destination: ENGLISH_SITE_URL, permanent: true },
@@ -27,8 +27,8 @@ function editionRedirects(): Redirect[] {
           { source: "/landing/:path*", destination: `${ENGLISH_SITE_URL}/landing/:path*`, permanent: true },
         ]
       : [
-          { source: "/en", destination: "/", permanent: false },
-          { source: "/en/:path*", destination: "/:path*", permanent: false },
+          { source: "/en", destination: "/", permanent: true },
+          { source: "/en/:path*", destination: "/:path*", permanent: true },
         ];
   }
   if (EDITION === "en") {

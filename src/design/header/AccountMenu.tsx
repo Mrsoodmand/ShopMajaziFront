@@ -10,7 +10,8 @@ import { useSignInPopup } from "@/components/account/SignIn";
 import { toman } from "@/lib/money";
 import { useT } from "@/i18n/client";
 
-// "/login?next=<this page>", so signing in comes back here.
+// "/login?next=<this page>", so signing in comes back here. rel="nofollow" on these links: every page has one, and
+// search engines were crawling (and reporting as noindex) a /login?next= address for each.
 // "Sign in" opens the sign-in popup over the page (components/account/SignIn) instead of going to /login. The link
 // still points at /login, for a new tab, a middle click or before the page's script has loaded.
 function usePopupClick() {
@@ -59,12 +60,12 @@ export function AccountButton({ label, outline = false }: { label: string; outli
   if (account.status !== "user" || !account.user) {
     if (outline)
       return (
-        <Link href={loginHref} data-no-loader onClick={signIn} className="ms-1 hidden h-10 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:text-white dark:hover:border-white/20 dark:hover:bg-white/[.04] sm:flex">
+        <Link href={loginHref} rel="nofollow" data-no-loader onClick={signIn} className="ms-1 hidden h-10 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 px-4 text-sm font-semibold text-slate-800 transition hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:text-white dark:hover:border-white/20 dark:hover:bg-white/[.04] sm:flex">
           <UserRound className="h-4 w-4 text-slate-500 dark:text-slate-400" />{label}
         </Link>
       );
     return (
-      <Link href={loginHref} data-no-loader onClick={signIn} className="ms-1 hidden items-center gap-2 rounded-full bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/25 hover:bg-indigo-700 sm:flex">
+      <Link href={loginHref} rel="nofollow" data-no-loader onClick={signIn} className="ms-1 hidden items-center gap-2 rounded-full bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/25 hover:bg-indigo-700 sm:flex">
         <UserRound className="h-4 w-4" />{label}
       </Link>
     );
@@ -115,7 +116,7 @@ export function AccountMobile({ label, onClose }: { label: string; onClose: () =
       </div>
     );
   if (account.status !== "user" || !account.user) {
-    return <Link href={loginHref} data-no-loader onClick={(e) => { onClose(); signIn(e); }} className="block rounded-xl bg-indigo-600 py-3 text-center text-sm font-semibold text-white">{label}</Link>;
+    return <Link href={loginHref} rel="nofollow" data-no-loader onClick={(e) => { onClose(); signIn(e); }} className="block rounded-xl bg-indigo-600 py-3 text-center text-sm font-semibold text-white">{label}</Link>;
   }
   return (
     <div className="space-y-2">

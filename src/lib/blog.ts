@@ -22,6 +22,7 @@ export type ApiBlogPost = {
   reading_minutes: number;
   published_at: string | null;
   created_at: string | null;
+  updated_at: string | null;
 };
 
 type ApiBlogArticle = {
@@ -31,7 +32,6 @@ type ApiBlogArticle = {
     toc: { id: string; text: string; level: 2 | 3 }[];
     meta_title: string | null;
     meta_desc: string | null;
-    updated_at: string | null;
     faq: { q: string; a: string }[];
   };
   related: ApiBlogPost[];
