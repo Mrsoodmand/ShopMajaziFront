@@ -15,7 +15,7 @@ import SingleD from "@/design/subSingle/SingleD";
 import SingleE from "@/design/subSingle/SingleE";
 import { MoneyProvider } from "@/lib/money";
 import { isNotFound, storefront } from "@/lib/backend";
-import { toSubProduct, toSubProducts, type ApiSub, type ApiSubDetail } from "@/lib/subs";
+import { toSubCats, toSubProduct, toSubProducts, type ApiSub, type ApiSubCategory, type ApiSubDetail } from "@/lib/subs";
 import { articleBlocks, articleSections, repeats } from "@/lib/article";
 import { amountToman, fromPrice, type SubProduct } from "@/content/subs-en";
 import { PageHeadingProvider } from "@/components/seo/PageHeading";
@@ -33,7 +33,8 @@ const localeOf = async () => ((await getLocale()) === "fa" ? "fa" : "en") as "en
 // Every live subscription. Short cache: prices follow the dollar rate.
 async function loadSubs(locale: "en" | "fa"): Promise<LiveSubs> {
   try {
-    return { products: toSubProducts((await storefront<{ accounts: ApiSub[] }>("accounts", 60)).accounts, locale) };
+    const res = await storefront<{ accounts: ApiSub[]; categories?: ApiSubCategory[] }>("accounts", 60);
+    return { products: toSubProducts(res.accounts, locale), cats: toSubCats(res.categories, locale) };
   } catch (e) {
     console.error("accounts: backend unavailable", e);
     return { products: [], error: makeT(locale)("Subscriptions are unavailable right now. Please try again in a minute.") };

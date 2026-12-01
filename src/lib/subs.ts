@@ -1,7 +1,12 @@
 // Subscriptions / foreign accounts from the backend (GET /api/v1/storefront/accounts, set up in React admin ›
 // accounts; see Back/app/Services/AccountOrders.php). Prices are in toman. Mapped into the design's SubProduct so
 // the chosen /accounts designs render live products unchanged.
-import type { SubCat, SubField, SubPlan, SubProduct } from "@/content/subs-en";
+import type { SubCat, SubCatInfo, SubField, SubPlan, SubProduct } from "@/content/subs-en";
+
+// GET accounts also lists the categories in the admin's order (App\Services\AccountCategories).
+export type ApiSubCategory = { id: string; name: string; name_en: string | null; icon: string; description: string | null };
+export const toSubCats = (list: ApiSubCategory[] | undefined, locale: "en" | "fa"): SubCatInfo[] | undefined =>
+  list?.map((c) => ({ id: c.id, label: (locale === "en" && c.name_en) || c.name, icon: c.icon, description: (locale === "fa" && c.description) || undefined }));
 
 export type ApiSubPlan = { id: number; name: string; en_name: string | null; tier: string | null; months: number | null; price: number; was: number | null; popular?: boolean };
 export type ApiSubField = { name: string; title: string; type: "text" | "email" | "password" | "select"; options: string[] };

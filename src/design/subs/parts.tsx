@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "@/i18n/Link";
-import { BadgeCheck, Bot, Briefcase, Check, FileText, Lock, Trash2, Upload, LayoutGrid, ChevronRight, Clapperboard, Clock, Eye, EyeOff, KeyRound, LineChart, LogIn, MessageCircle, Music2, Palette, PhoneCall, Shapes, ShoppingBag, Star, UserCheck, X, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Bot, Briefcase, Check, FileText, Lock, Trash2, Upload, LayoutGrid, ChevronRight, Clapperboard, Clock, Eye, EyeOff, KeyRound, LineChart, LogIn, MessageCircle, Music2, Palette, PhoneCall, Server, Code2, Gamepad2, GraduationCap, ShieldCheck, Shapes, ShoppingBag, Star, UserCheck, X, type LucideIcon } from "lucide-react";
 import CheckoutModal, { type PayMethod } from "@/components/checkout/CheckoutModal";
 import { nightCallBody } from "@/components/checkout/NightCall";
 import { useMoney } from "@/lib/money";
@@ -12,7 +12,7 @@ import { useCart } from "@/lib/cart";
 import { FieldTip } from "./fieldTip";
 import type { ApiSubOrder } from "@/lib/subs";
 import { formatNum } from "@/i18n/translate";
-import { amountToman, fromPrice, monthly, perMonth, savePct, subs, subsFaq, type SubCat, type SubCurrency, type SubField, type SubPlan, type SubProduct } from "@/content/subs-en";
+import { amountToman, fromPrice, monthly, perMonth, savePct, subs, subsFaq, type SubCat, type SubCatInfo, type SubCurrency, type SubField, type SubPlan, type SubProduct } from "@/content/subs-en";
 import { CopyButton } from "../otp/parts";
 import { field, primary, ring, secondary } from "../googleVoice/clean";
 import { useT } from "@/i18n/client";
@@ -939,6 +939,13 @@ export function SubsTitle({ children, sub }: { children: ReactNode; sub?: ReactN
 // ---------- Shared by F–J ----------
 
 export const catIcon: Record<SubCat, LucideIcon> = { ai: Bot, video: Clapperboard, music: Music2, design: Palette, work: Briefcase, trading: LineChart, social: MessageCircle, other: Shapes, verified: BadgeCheck, verify: UserCheck };
+// The icons the admin picks for a category (App\Services\AccountCategories::ICONS).
+const adminIcons: Record<string, LucideIcon> = {
+  ai: Bot, video: Clapperboard, music: Music2, design: Palette, work: Briefcase, trading: LineChart, chat: MessageCircle,
+  cloud: Server, code: Code2, game: Gamepad2, education: GraduationCap, shopping: ShoppingBag, security: ShieldCheck, other: Shapes,
+};
+// A category's icon: the admin's pick, else the placeholder list's, else a generic one.
+export const iconOf = (c: SubCatInfo): LucideIcon => (c.icon && adminIcons[c.icon]) || catIcon[c.id] || Shapes;
 export const countIn = (cat: SubCat, list: SubProduct[] = subs) => list.filter((p) => p.cat === cat).length;
 
 // The product's plans, fields and Buy in a native <dialog>: focus stays inside, Escape closes it and focus returns
@@ -969,7 +976,7 @@ export function CatTabs({ c }: { c: ReturnType<typeof useCatalog> }) {
   const [pill, setPill] = useState({ left: 0, top: 0, width: 0, height: 0, ready: false });
   // Only categories that have something in them.
   const { cats, noun } = useFlavor();
-  const items = [{ id: "all" as const, label: tx("All"), icon: LayoutGrid, n: c.all.length }, ...tx.tr(cats).map((x) => ({ ...x, icon: catIcon[x.id], n: countIn(x.id, c.all) })).filter((x) => x.n > 0)];
+  const items = [{ id: "all" as const, label: tx("All"), icon: LayoutGrid, n: c.all.length }, ...tx.tr(cats).map((x) => ({ ...x, icon: iconOf(x), n: countIn(x.id, c.all) })).filter((x) => x.n > 0)];
   useLayoutEffect(() => {
     const measure = () => {
       const el = refs.current[c.cat];

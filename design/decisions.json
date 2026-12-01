@@ -282,5 +282,9 @@
   "subs-custom-amount": {
     "offer": "A",
     "savedAt": "2026-11-29T19:00:00.000Z"
+  },
+  "subs-category-split": {
+    "offer": "C",
+    "savedAt": "2026-11-29T19:30:00.000Z"
   }
 }

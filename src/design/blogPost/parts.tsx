@@ -45,12 +45,16 @@ export function LiveArticleProvider({ value, children }: { value: ArticlePage; c
 export function Body({ size = "md", cta, blocks }: { size?: "md" | "lg"; cta?: ReactNode; blocks?: Block[] }) {
   const article = useArticle();
   const { post, body } = article;
+  // Keep this object the same between renders: React writes innerHTML again whenever it gets a new one, even with the
+  // same text. The reading progress re-renders the page while scrolling, so every image was thrown away and recreated
+  // (they flickered, most visibly on phones).
+  const html = useMemo(() => ({ __html: article.html ?? "" }), [article.html]);
   const p = size === "lg" ? "text-[19px] leading-9" : "text-[17px] leading-8";
   // A live post: its cleaned HTML, styled like the blocks below (.article-html in globals.css), with the product
   // card after it.
   if (article.html !== undefined && !blocks) return (
     <>
-      <div {...textLang(article)} className={`article-html ${size === "lg" ? "article-html-lg" : ""} text-slate-700 dark:text-slate-300`} dangerouslySetInnerHTML={{ __html: article.html }} />
+      <div {...textLang(article)} className={`article-html ${size === "lg" ? "article-html-lg" : ""} text-slate-700 dark:text-slate-300`} dangerouslySetInnerHTML={html} />
       {cta && <div className="mt-10">{cta}</div>}
     </>
   );

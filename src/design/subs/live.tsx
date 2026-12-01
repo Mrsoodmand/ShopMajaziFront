@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { TELEGRAM_PREMIUM, type OrgFamily } from "@/lib/account";
-import { subCats, subs, verifyCats, type SubProduct } from "@/content/subs-en";
+import { subCats, subs, verifyCats, type SubCatInfo, type SubProduct } from "@/content/subs-en";
 import { extrasFor } from "@/content/service-extras-en";
 import { useMoney } from "@/lib/money";
 import { useT } from "@/i18n/client";
@@ -12,7 +12,8 @@ import { useT } from "@/i18n/client";
 // catalog in content/subs-en.ts.
 // `flavor: "verify"`: the Verification pages (/verify, lib/verify.ts) use these same designs with their own products,
 // links, buy endpoints and wording (see useFlavor).
-export type LiveSubs = { products: SubProduct[]; error?: string; flavor?: "subs" | "verify" };
+// `cats`: the admin's /accounts categories in order (absent: the placeholder list).
+export type LiveSubs = { products: SubProduct[]; cats?: SubCatInfo[]; error?: string; flavor?: "subs" | "verify" };
 
 const Ctx = createContext<LiveSubs | null>(null);
 
@@ -42,7 +43,8 @@ export function useServiceExtras(service: string) {
 
 // What differs between the Subscriptions pages and the Verification pages that reuse their designs.
 export function useFlavor() {
-  const verify = useContext(Ctx)?.flavor === "verify";
+  const live = useContext(Ctx);
+  const verify = live?.flavor === "verify";
   return {
     verify,
     base: verify ? "/verify" : "/accounts",
@@ -52,7 +54,7 @@ export function useFlavor() {
     org: (slug?: string): OrgFamily => (verify ? "verification" : slug === TELEGRAM_PREMIUM ? "telegram" : "subscriptions"),
     // ServiceExtras key for a product's own page (content/service-extras-en.ts extrasFor).
     extras: (slug: string) => `${verify ? "verify" : "subs"}:${slug}`,
-    cats: verify ? verifyCats : subCats,
+    cats: verify ? verifyCats : live?.cats ?? subCats,
     title: verify ? "Verification" : "Subscriptions",
     all: verify ? "All verification products" : "All subscriptions",
     more: verify ? "More verification products" : "More subscriptions",

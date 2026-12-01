@@ -150,6 +150,7 @@ import { PlanSelectA, PlanSelectB, PlanSelectC, PlanSelectD, PlanSelectE, PlanSe
 import { PopularBadgeBand, PopularBadgeFolder, PopularBadgeNow, PopularBadgeTab, PopularBadgeTabEnd } from "./subs/popularBadge";
 import { NotesCard, NotesChecklist, NotesChips, NotesFold, NotesRows } from "./subs/notesPlacement";
 import { AmountBudget, AmountInline, AmountSegmented, AmountTiles } from "./subs/customAmount";
+import { SplitJump, SplitSections, SplitShelves } from "./subs/categorySplit";
 import { AccountRequestsList, RequestAsk, RequestBand, RequestSearchFirst, RequestCardGrow, RequestCardSide, RequestTile, RequestUnfold } from "./subs/requestOffers";
 import { DeliveredA, DeliveredB, DeliveredC, DeliveredD, DeliveredE } from "./subSingle/howDelivered";
 import { CatalogA, CatalogB, CatalogC, CatalogD, CatalogE } from "./hero/catalogWindows";
@@ -937,6 +938,16 @@ export const sections: Section[] = [
       { id: "B", name: "One field, currency inside", summary: "A single amount field with the currency picker inside it and «هر ۱ دلار = … تومان» under it. Takes the least room.", Component: AmountInline },
       { id: "C", name: "Currency rows with rate + slider", summary: "Currencies as rows like the plans, each showing its rate; the amount as a field plus a slider between the minimum and maximum.", Component: AmountTiles },
       { id: "D", name: "Type either side", summary: "Segments, then the amount in the currency or, with «به تومان بنویسم», the toman you want to spend; the other side is worked out for you.", Component: AmountBudget },
+    ],
+  },
+  {
+    id: "subs-category-split",
+    title: "Subscriptions · /accounts split by category (categories managed in admin)",
+    kind: "part",
+    offers: [
+      { id: "A", name: "Titled sections + filter chips", summary: "«همه» shows each category as its own titled section with its cards; tapping a chip shows only that category.", Component: SplitSections },
+      { id: "B", name: "Sections + sticky jump bar", summary: "Every category is always on the page; the chip bar sticks under the header, jumps to a section and highlights the one you are reading.", Component: SplitJump },
+      { id: "C", name: "One shelf per category", summary: "Each category is a row that scrolls sideways, with «همه N» to open it as a full grid. Shortest page, most browsing.", Component: SplitShelves },
     ],
   },
   {

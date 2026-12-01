@@ -2,9 +2,13 @@
 // (each with its own page at /accounts/{slug}), plans per product (name, price, optional discount) and per-product
 // form fields (text or select) the buyer fills in. Prices are made up; the live ones come from the Plan table.
 
+// Live /accounts categories are the admin's (admin › اکانت‌های خارجی › دسته‌بندی‌ها, lib/subs.ts toSubCats), so a
+// category id is any slug; the list below is the placeholder catalog's. "other" is «سایر» (also unknown ids).
 // "verified" / "verify": the two groups of the Verification pages (/verify, lib/verify.ts), never on /accounts.
-export type SubCat = "ai" | "video" | "music" | "design" | "work" | "trading" | "social" | "other" | "verified" | "verify";
-export const subCats: { id: SubCat; label: string }[] = [
+export type SubCat = string;
+// `icon`: one of the admin's icon names (parts.tsx iconFor); `description`: one line under the shelf title.
+export type SubCatInfo = { id: SubCat; label: string; icon?: string; description?: string };
+export const subCats: SubCatInfo[] = [
   { id: "ai", label: "AI tools" },
   { id: "video", label: "Video" },
   { id: "music", label: "Music" },

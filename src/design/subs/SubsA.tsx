@@ -17,8 +17,10 @@ import { useLocalePath } from "@/i18n/Link";
 import { stripLocale } from "@/i18n/config";
 import { PageH1 } from "@/components/seo/PageHeading";
 import { LiveRequestPanel, RequestCard, useAccountRequests } from "./request";
+import { Shelves } from "./shelves";
 
-// Page A — "Catalog + Panel": the catalog as a grid with category chips and search; picking a subscription shows
+// Page A — "Catalog + Panel": on /accounts one shelf per admin category (shelves.tsx; a search shows a grid), on /verify
+// a grid with category chips and search; picking a subscription shows
 // its plans, the fields it needs and Buy in a panel that stays beside the grid on desktop. On phones the panel sits
 // below and the page scrolls to it (focus moves to its heading).
 // Opens on ChatGPT Plus (live: the first popular subscription), or on `slug` on a product's own page
@@ -88,6 +90,9 @@ export default function SubsA({ slug, panel: panelId }: { slug?: string; panel?:
   const popular = marked.length ? marked : list.slice(0, 6);
   const hexOf = (cls: string) => cls.match(/#[0-9a-f]{6}/i)?.[0];
   const spot = useSpotlight();
+  // /accounts (not /verify, not a product's page): one shelf per category (shelves.tsx) until the buyer searches.
+  const shelves = !product && !flavor.verify && !c.q.trim();
+  const requestCard = <RequestCard on={askOn} q={missing || undefined} onPick={() => { setAsking(true); if (isPhone()) setTimeout(showPanel, 80); }} />;
 
   return (
     <PageShell heroDark={!product && !spot}>
@@ -118,12 +123,21 @@ export default function SubsA({ slug, panel: panelId }: { slug?: string; panel?:
           <section aria-label={t("Catalog")}>
             <div className="space-y-3">
               {product && <SearchBox c={c} className="max-w-md" />}
-              <CatTabs c={c} />
+              {!shelves && <CatTabs c={c} />}
             </div>
-            <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {c.list.map((p) => <li key={p.slug}><ProductButton more p={p} on={!askOn && s.product?.slug === p.slug} onPick={() => pick(p)} /></li>)}
-              {askable && <li><RequestCard on={askOn} q={missing || undefined} onPick={() => { setAsking(true); if (isPhone()) setTimeout(showPanel, 80); }} /></li>}
-            </ul>
+            {shelves ? (
+              <Shelves list={c.all} on={askOn ? undefined : s.product?.slug} onPick={pick} after={askable && (
+                <section aria-labelledby="shelf-ask" className="mt-10">
+                  <h2 id="shelf-ask" className="font-display text-xl font-bold text-slate-900 dark:text-white">{t("Didn't find your account?")}</h2>
+                  <div className="mt-4 max-w-[16.5rem]">{requestCard}</div>
+                </section>
+              )} />
+            ) : (
+              <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {c.list.map((p) => <li key={p.slug}><ProductButton more p={p} on={!askOn && s.product?.slug === p.slug} onPick={() => pick(p)} /></li>)}
+                {askable && <li>{requestCard}</li>}
+              </ul>
+            )}
             {c.list.length === 0 && !askable && <p className="mt-6 text-slate-600 dark:text-slate-400">{t("Nothing matches “")}{c.q}”.</p>}
           </section>
 
