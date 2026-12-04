@@ -14,7 +14,8 @@ import { isNotFound, storefront } from "@/lib/backend";
 import { toVerifyProduct, toVerifyProducts, type ApiVerify, type ApiVerifyDetail } from "@/lib/verify";
 import { articleBlocks, articleSections, repeats } from "@/lib/article";
 import type { SubProduct } from "@/content/subs-en";
-import { withShare } from "@/lib/seo";
+import { pageSeo, seoMetadata, withShare } from "@/lib/seo";
+import { PageHeadingProvider } from "@/components/seo/PageHeading";
 
 // /verify (the catalog) and /verify/{slug} (one product's own page). The user asked for the same designs as the
 // Subscriptions pages: catalog A with the chosen product panel, and single page D. They run in `flavor: "verify"`
@@ -52,7 +53,7 @@ function guideOf(raw: ApiVerifyDetail): SubProduct["guide"] {
 
 export async function verifyMetadata(slug?: string): Promise<Metadata> {
   const t = await getT();
-  if (!slug) return withShare({
+  if (!slug) return seoMetadata("verify", {
     title: t("Verified accounts and account verification — ShopMajazi"),
     description: t("Buy an account that's already verified, or have your own account verified. Pay with your wallet or an Iranian bank card; your documents stay private."),
     alternates: { canonical: "/verify" },
@@ -76,7 +77,8 @@ export async function verifyMetadata(slug?: string): Promise<Metadata> {
 
 export async function VerifyPage({ slug, raw }: { slug?: string; raw?: ApiVerifyDetail | null }) {
   const locale = await localeOf();
-  const [decisions, loaded] = await Promise.all([readDecisions(), loadAll(locale)]);
+  const [decisions, loaded, seo] = await Promise.all([readDecisions(), loadAll(locale), slug ? null : pageSeo("verify")]);
+  const catalogGuide = articleSections(articleBlocks(seo?.content), "راهنمای وریفای حساب");
   const guide = raw && locale === "fa" ? guideOf(raw) : undefined;
   const live = guide ? { ...loaded, products: loaded.products.map((x) => (x.slug === slug ? { ...x, guide } : x)) } : loaded;
   const p = slug ? live.products.find((x) => x.slug === slug) : undefined;
@@ -90,7 +92,7 @@ export async function VerifyPage({ slug, raw }: { slug?: string; raw?: ApiVerify
     const Single: ComponentType<{ slug?: string; panel?: string; comments?: LiveComments; bridge?: string }> = SingleD;
     page = <Single slug={p.slug} panel={panel} comments={comments} bridge={decisions["sub-single-bridge"]?.offer} />;
   } else {
-    page = <SubsA panel={panel} />;
+    page = <PageHeadingProvider h1={seo?.h1}><SubsA panel={panel} /></PageHeadingProvider>;
   }
 
   const ld = p && {
@@ -102,7 +104,19 @@ export async function VerifyPage({ slug, raw }: { slug?: string; raw?: ApiVerify
     <>
     <MoneyProvider currency="toman">
       <LiveSubsProvider value={live}>
-        <ExtrasSlot extras={<LiveServiceExtras service={p ? `verify:${p.slug}` : "verification"} omit={!!p} comments={comments} rule={!p} />} glow="rose">{page}</ExtrasSlot>
+        <ExtrasSlot extras={<>
+          {catalogGuide.length > 0 && (
+            <section className="mx-auto max-w-4xl space-y-6 px-6 py-10" aria-label="راهنمای وریفای حساب">
+              {catalogGuide.map(({ title, paragraphs }, index) => (
+                <div key={index} className="space-y-2">
+                  <h2 className="font-display text-xl font-bold">{title}</h2>
+                  {paragraphs.map((paragraph, i) => <p key={i} className="leading-8">{paragraph}</p>)}
+                </div>
+              ))}
+            </section>
+          )}
+          <LiveServiceExtras service={p ? `verify:${p.slug}` : "verification"} omit={!!p} comments={comments} rule={!p} />
+        </>} glow="rose">{page}</ExtrasSlot>
       </LiveSubsProvider>
     </MoneyProvider>
     {ld && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, "\\u003c") }} />}

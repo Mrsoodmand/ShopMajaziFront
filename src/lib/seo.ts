@@ -10,10 +10,10 @@ import { SITE_URL } from "@/lib/sitemap";
 export type SeoKey =
   | "virtual-number" | "google-voice" | "rent-number"
   | "apple-id" | "apple-id-usa" | "apple-id-custom"
-  | "accounts" | "telegram-stars" | "telegram-premium" | "telegram-ads" | "virtual-service"
+  | "accounts" | "verify" | "telegram-stars" | "telegram-premium" | "telegram-ads" | "virtual-service"
   | "contact-us" | "faq" | "about-us";
 
-export type PageSeo = { h1?: string; title?: string; description?: string; image?: string };
+export type PageSeo = { h1?: string; title?: string; description?: string; image?: string; content?: string };
 
 export async function pageSeo(key: SeoKey): Promise<PageSeo> {
   if ((await getLocale()) !== "fa") return {};
