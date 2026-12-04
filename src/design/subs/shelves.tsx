@@ -1,14 +1,13 @@
 "use client";
-import { useRef, useState, type ReactNode } from "react";
-import { ArrowRight, ChevronLeft } from "lucide-react";
+import type { ReactNode } from "react";
 import { useT } from "@/i18n/client";
 import type { SubCatInfo, SubProduct } from "@/content/subs-en";
 import { iconOf, ProductButton } from "./parts";
 import { useFlavor } from "./live";
 
 // /accounts split by category (gallery subs-category-split C, chosen 2026-11-29): one row per category in the admin's
-// order (admin › اکانت‌های خارجی › دسته‌بندی‌ها), each scrolling sideways, with «همه (N)» to open that category as a
-// grid. Categories with nothing in them are left out; a product in no known category shows under «سایر».
+// order (admin › اکانت‌های خارجی › دسته‌بندی‌ها). Each category's cards wrap into a grid going down (no sideways
+// scrolling; asked 2026-12-05), so every account is in view without a «همه» button. Categories with nothing in them are left out; a product in no known category shows under «سایر».
 type Group = SubCatInfo & { items: SubProduct[] };
 
 function useGroups(list: SubProduct[]): Group[] {
@@ -19,7 +18,7 @@ function useGroups(list: SubProduct[]): Group[] {
   return cats.map((c) => ({ ...c, items: list.filter((p) => catOf(p) === c.id) })).filter((g) => g.items.length > 0);
 }
 
-function Heading({ g, id, action }: { g: Group; id: string; action?: ReactNode }) {
+function Heading({ g, id }: { g: Group; id: string }) {
   const t = useT();
   const Icon = iconOf(g);
   return (
@@ -32,54 +31,25 @@ function Heading({ g, id, action }: { g: Group; id: string; action?: ReactNode }
         </h2>
         {g.description && <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{g.description}</p>}
       </div>
-      {action}
     </div>
   );
 }
 
 export function Shelves({ list, on, onPick, after }: { list: SubProduct[]; on: string | undefined; onPick: (p: SubProduct) => void; after?: ReactNode }) {
-  const t = useT();
   const groups = useGroups(list);
-  const [open, setOpen] = useState<string | null>(null);
-  const top = useRef<HTMLDivElement>(null);
-  const one = groups.find((g) => g.id === open);
-  const go = (id: string | null) => {
-    setOpen(id);
-    requestAnimationFrame(() => {
-      top.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-      if (id) top.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true }); // «همه دسته‌ها»
-    });
-  };
 
   return (
-    <div ref={top} className="scroll-mt-24">
-      {one ? (
-        <section aria-labelledby="shelf-open">
-          <button type="button" onClick={() => go(null)} className="mb-4 inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold text-violet-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:text-violet-300">
-            <ArrowRight aria-hidden className="h-4 w-4 ltr:rotate-180" />{t("All categories")}
-          </button>
-          <Heading g={one} id="shelf-open" />
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {one.items.map((p) => <li key={p.slug}><ProductButton more p={p} on={on === p.slug} onPick={() => onPick(p)} /></li>)}
-          </ul>
-        </section>
-      ) : (
-        <div className="space-y-10">
-          {groups.map((g) => (
-            <section key={g.id} aria-labelledby={`shelf-${g.id}`}>
-              <Heading g={g} id={`shelf-${g.id}`} action={g.items.length > 2 && (
-                <button type="button" onClick={() => go(g.id)} aria-label={t("See all {0}: {1}", { 0: t.num(g.items.length), 1: g.label })}
-                  className="flex shrink-0 items-center gap-1 rounded-lg pt-1.5 text-sm font-semibold text-violet-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:text-violet-300">
-                  {t("See all {0}", { 0: t.num(g.items.length) })}<ChevronLeft aria-hidden className="h-4 w-4 ltr:rotate-180" />
-                </button>
-              )} />
-              <ul className="-mx-1 mt-4 flex snap-x gap-4 overflow-x-auto px-1 pb-3 [scrollbar-width:thin]">
-                {g.items.map((p) => <li key={p.slug} className="w-[16.5rem] shrink-0 snap-start"><ProductButton more p={p} on={on === p.slug} onPick={() => onPick(p)} /></li>)}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
+    <div className="scroll-mt-24">
+      <div className="space-y-10">
+        {groups.map((g) => (
+          <section key={g.id} aria-labelledby={`shelf-${g.id}`}>
+            <Heading g={g} id={`shelf-${g.id}`} />
+            <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {g.items.map((p) => <li key={p.slug}><ProductButton more p={p} on={on === p.slug} onPick={() => onPick(p)} /></li>)}
+            </ul>
+          </section>
+        ))}
+      </div>
       {after}
     </div>
   );
