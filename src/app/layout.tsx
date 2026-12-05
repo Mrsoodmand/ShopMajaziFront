@@ -19,7 +19,10 @@ import { getLocale, getPrices, getT } from "@/i18n/server";
 import { cookies } from "next/headers";
 import { SpotlightProvider } from "@/design/service/spotlight";
 import { HERO_PREVIEW_COOKIE } from "@/design/service/heroPreview";
+import { CHAT_PREVIEW_COOKIE, isChatOffer } from "@/design/chat/preview";
+import ChatPreview from "@/design/chat/ChatPreview";
 import { SITE_URL } from "@/lib/sitemap";
+import { storefront } from "@/lib/backend";
 import { SHARE_LOGO, siteTexts } from "@/lib/seo";
 import Script from "next/script";
 
@@ -76,13 +79,26 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+// Whether admin › دستیار هوشمند has the shopping assistant on (GET storefront/chat/status). Cached for a minute and
+// dropped at once when the admin flips the switch (tag storefront:chat); if the backend can't say, the widget stays hidden.
+async function chatEnabled(): Promise<boolean> {
+  try {
+    return (await storefront<{ enabled: boolean }>("chat/status", 60)).enabled;
+  } catch {
+    return false;
+  }
+}
+
 // Runs before first paint: applies the saved theme, or the device setting, so dark mode never flashes white.
 const themeScript = `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [locale, prices, decisions] = await Promise.all([getLocale(), getPrices(), readDecisions()]);
   // Landing-page hero: "Spotlight × Grid" once chosen (offer B), or while its preview cookie is on (/design/landing-hero).
-  const heroPreview = (await cookies()).get(HERO_PREVIEW_COOKIE)?.value === "spotlight";
+  const jar = await cookies();
+  const heroPreview = jar.get(HERO_PREVIEW_COOKIE)?.value === "spotlight";
+  const chatCookie = jar.get(CHAT_PREVIEW_COOKIE)?.value; // shopping-assistant preview, see /design/chat-assistant
+  const chatOffer = isChatOffer(chatCookie) && (await chatEnabled()) ? chatCookie : undefined;
   const spotlight = decisions["landing-hero"]?.offer === "B" || heroPreview;
   return (
     <html lang={locale} dir={dirOf(locale)} suppressHydrationWarning>
@@ -105,6 +121,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </BrandProvider>
           <ScrollReveal />
           <PersianDigits />
+          {chatOffer && <ChatPreview offer={chatOffer} />}
         </LocaleProvider>
         {/* Goftino live chat. lazyOnload: added only after the whole page (images, fonts, other scripts) has loaded. */}
         <Script id="goftino-widget" strategy="lazyOnload">{goftinoScript}</Script>
