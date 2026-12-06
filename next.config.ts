@@ -64,6 +64,8 @@ const nextConfig: NextConfig = {
         ? [
             { source: "/tech-news", destination: "/blog?topic=news", permanent: true },
             { source: "/tech-news/:slug((?!sitemap\\.xml$)[^/]+)", destination: "/blog/:slug", permanent: true },
+            // Removed posts that search engines still ask for: sent to the closest live article.
+            { source: "/blog/difference-between-telegram-free-and-premium", destination: "/blog/telegram-premium-options", permanent: true },
           ]
         : []),
     ];
