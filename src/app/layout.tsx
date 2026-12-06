@@ -37,9 +37,10 @@ const gtmScript = `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new
 const clarityScript = `(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","${CLARITY_ID}");`;
 const analyticsScript = `(function(){var done=false,ev=["scroll","pointerdown","keydown","touchstart"];function go(){if(done)return;done=true;ev.forEach(function(e){removeEventListener(e,go,{passive:true})});${gtmScript}${clarityScript}}ev.forEach(function(e){addEventListener(e,go,{passive:true,once:true})});function later(){setTimeout(go,3500)}if(document.readyState==="complete")later();else addEventListener("load",later,{once:true})})();`;
 
-// Goftino chat widget (see the end of <body>).
+// Goftino chat widget (see the end of <body>). Its ~160 KB script comes in on the visitor's first scroll, tap or key,
+// or 8 s after the page has loaded, like the analytics above: not while the page itself is still loading.
 const GOFTINO_ID = "BAYeUK";
-const goftinoScript = `!function(){var i="${GOFTINO_ID}",a=window,d=document;function g(){var g=d.createElement("script"),s="https://www.goftino.com/widget/"+i,l=null;try{l=localStorage.getItem("goftino_"+i)}catch(e){}g.async=!0,g.src=l?s+"?o="+l:s;d.getElementsByTagName("head")[0].appendChild(g);}"complete"===d.readyState?g():a.addEventListener("load",g,!1);}();`;
+const goftinoScript = `!function(){var i="${GOFTINO_ID}",d=document,done=!1,ev=["scroll","pointerdown","keydown","touchstart"];function g(){if(done)return;done=!0;ev.forEach(function(e){removeEventListener(e,g,{passive:!0})});var s=d.createElement("script"),u="https://www.goftino.com/widget/"+i,l=null;try{l=localStorage.getItem("goftino_"+i)}catch(e){}s.async=!0,s.src=l?u+"?o="+l:u;d.getElementsByTagName("head")[0].appendChild(s);}ev.forEach(function(e){addEventListener(e,g,{passive:!0,once:!0})});setTimeout(g,8e3);}();`;
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 // Display, serif and code fonts appear in a few places only, so they aren't preloaded: a page that uses one still

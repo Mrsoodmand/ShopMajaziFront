@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Production builds leave out the classes of files no live page imports (written by scripts/chosen.mjs). */
+@import "../design/chosen/sources.css";
 
 /* Dark mode follows the `dark` class on <html> (set by the theme script in layout.tsx and the header toggle). */
 @custom-variant dark (&:where(.dark, .dark *));
