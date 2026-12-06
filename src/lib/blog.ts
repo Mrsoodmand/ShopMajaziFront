@@ -53,6 +53,18 @@ const BLOG_CACHE = 3600;
 
 const isCat = (v: string): v is BlogCat => blogCats.some((c) => c.id === v);
 
+// Links inside a post's text (written in the admin, stored in the database) that point at an address which only
+// redirects now: they go straight to the page instead, so the post passes its link value to the real address and
+// search engines don't see the site linking through a redirect (next.config.ts has the redirects themselves).
+// Relative, absolute, www and http forms; a query or #anchor is kept.
+const REDIRECTED: [from: string, to: string][] = [["/virtual-numbers", "/virtual-number"]];
+const linkRe = (from: string) =>
+  new RegExp(`(href=["'])(?:https?://(?:www\\.)?shopmajazi\\.com)?${from.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}/?(?=[?#"'])`, "gi");
+
+export function canonicalLinks(html: string): string {
+  return REDIRECTED.reduce((out, [from, to]) => out.replace(linkRe(from), `$1${to}`), html);
+}
+
 export function toPost(p: ApiBlogPost, locale: Locale): Post {
   const when = p.published_at ?? p.created_at;
   return {
@@ -108,7 +120,7 @@ export const loadArticle = cache(async (slug: string, locale: Locale): Promise<{
     product: topicProducts[post.cat], // translated (and priced in toman) by ProductCta
     takeaways: [],
     body: [],
-    html: p.html,
+    html: canonicalLinks(p.html),
     faq: p.faq,
     toc,
     related: data.related.map((r) => toPost(r, locale)),
